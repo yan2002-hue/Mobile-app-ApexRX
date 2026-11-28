@@ -8,9 +8,9 @@ This project is separate from the website (`apexrx-smart`). It only calls the ex
 
 | Tab / screen | What the patient can do | API |
 |---|---|---|
-| **Search** | Type a medicine (suggestions as you type) and see how many pharmacies have it | `GET /search/medicines` |
-| Pharmacies for a medicine | Sort by nearest (phone location) or lowest price, see availability, price and how fresh the information is. Exact quantities are never shown | `GET /search/pharmacies` |
-| Pharmacy | Address, distance, call, directions (Google Maps), the medicines it lists, with Reserve | `GET /search/pharmacies/{location_id}` |
+| **Home / Search** | The website's homepage: Kigali hero with the medicine search card (matches as you type, "Try" chips), "Own a pharmacy in Kigali?", the "Healthy Communities" band, and the footer with partners (AIMS Rwanda, Mastercard Foundation), social links and quick links to the website | `GET /search/medicines` |
+| Pharmacies for a medicine | Sort by nearest (phone location) or lowest price, see availability, price and how fresh the information is. Exact quantities are never shown. **List or map**: on the map each pharmacy is a price tag coloured by availability; tapping one shows its card with directions | `GET /search/pharmacies` |
+| Pharmacy | Map preview (tap for directions), address, distance, call, directions (Google Maps), the medicines it lists, with Reserve | `GET /search/pharmacies/{location_id}` |
 | Reserve (modal) | Check whether it can be reserved, choose a quantity, contact phone, note, send | `GET /reservations/options`, `POST /reservations` |
 | **Reservations** | List of the patient's requests with their status and deadlines | `GET /reservations` |
 | Reservation | Reference to show at the counter, next step, details, history, cancel | `GET /reservations/{ref}`, `POST /reservations/{ref}/cancel` |
@@ -57,6 +57,16 @@ src/
 └── lib/                      # API client, types, location, storage, helpers
 ```
 
+## Website links
+
+Links to the website (join as a pharmacy, how it works, about, legal) open in an in-app browser at `SITE_URL` (`src/lib/config.ts`, default `https://apexrx-smart.netlify.app`, override with `EXPO_PUBLIC_SITE_URL`). Images and texts of the home page come from the website (`assets/site/`, `src/i18n/strings.ts`); the fonts are the website's, Syne and Poppins.
+
+## Maps
+
+Maps use `react-native-maps`: Apple Maps on iOS, Google Maps on Android. Both work in Expo Go with no setup. Pharmacies without coordinates are not on the map; the map says how many and they stay in the list.
+
+An Android store build needs a Google Maps API key ("Maps SDK for Android" in Google Cloud, restricted to the package `rw.apexrx.patient` and the app's signing certificate). `app.config.js` adds it from the `GOOGLE_MAPS_API_KEY` environment variable at build time, so it is never in the repository. Without it, the Android build shows an empty map. iOS needs no key.
+
 ## Brand: icon, splash screen, logo
 
 Every image comes from the ApexRX mark, `assets/brand/logo-mark.svg` (the same file as the website's `frontend/assets/logos/logo-mark.svg`). To change the logo, replace that file and run:
@@ -83,7 +93,6 @@ Staying signed in for weeks, as mobile apps usually do, would need a backend cha
 
 ## Not done yet
 
-- A map view of the pharmacies (the list and Google Maps directions work).
 - Push notifications when a pharmacy confirms or declines a reservation.
 - Store builds (`eas build`) and the store listings.
 - Password reset in the app. It depends on email, which is switched off on the server for now.

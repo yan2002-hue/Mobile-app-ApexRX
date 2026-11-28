@@ -1,3 +1,7 @@
+import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
+import { Syne_700Bold } from '@expo-google-fonts/syne/700Bold';
+import { Syne_800ExtraBold } from '@expo-google-fonts/syne/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -13,12 +17,15 @@ SplashScreen.preventAutoHideAsync();
 function Navigator() {
   const { status } = useAuth();
   const { t } = useI18n();
+  // A font that fails to load falls back to the system font: never block the app.
+  const [fontsLoaded, fontError] = useFonts({ Syne_700Bold, Syne_800ExtraBold, Poppins_700Bold });
+  const ready = status !== 'loading' && (fontsLoaded || !!fontError);
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
   useEffect(() => {
-    if (status !== 'loading') SplashScreen.hideAsync();
-  }, [status]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {

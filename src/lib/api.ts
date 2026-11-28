@@ -119,11 +119,13 @@ export const api = {
       offset?: number;
       /** false when only re-sorting a search already counted in insights. */
       record?: boolean;
+      /** 1 to 100 (default 30). */
+      limit?: number;
     },
     signal?: AbortSignal,
   ) =>
     request<Page<PharmacyAvailability>>('GET', '/search/pharmacies', {
-      query: { ...query, limit: 30 },
+      query: { ...query, limit: query.limit ?? 30 },
       auth: false,
       signal,
     }),

@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
+import { LocationPreview } from '@/components/location-preview';
 import { ScrollScreen } from '@/components/screen';
 import { AvailabilityBadge, Button, Card, Divider, EmptyState, Loading, Text } from '@/components/ui';
 import { Spacing, useTheme } from '@/constants/theme';
@@ -69,6 +70,15 @@ export default function PharmacyScreen() {
           </Text>
         ) : null}
       </View>
+
+      {detail.latitude !== null && detail.longitude !== null ? (
+        <LocationPreview
+          latitude={Number(detail.latitude)}
+          longitude={Number(detail.longitude)}
+          title={detail.pharmacy_name}
+          directionsUrl={detail.directions_url}
+        />
+      ) : null}
 
       <View style={styles.actions}>
         {detail.phone ? (

@@ -2,8 +2,10 @@
  * location) or by price. Patients see availability, never quantities. */
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { PharmacyMap } from '@/components/pharmacy-map';
 import { AvailabilityBadge, Button, Card, EmptyState, Loading, Notice, Segmented, Text } from '@/components/ui';
 import { Spacing, useTheme } from '@/constants/theme';
 import { useI18n } from '@/i18n';
@@ -13,6 +15,10 @@ import type { PharmacyAvailability } from '@/lib/types';
 import { useDeviceLocation, type Coords } from '@/lib/use-location';
 
 type Sort = 'distance' | 'price';
+type Mode = 'list' | 'map';
+
+// The map shows every result at once (the API allows up to 100 per page).
+const MAP_LIMIT = 100;
 
 export default function MedicineResultsScreen() {
   const { productId, name } = useLocalSearchParams<{ productId: string; name?: string }>();
@@ -28,9 +34,11 @@ export default function MedicineResultsScreen() {
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'more'>('loading');
   const [error, setError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [mode, setMode] = useState<Mode>('list');
+  const modeLimit = mode === 'map' ? MAP_LIMIT : undefined;
 
   const load = useCallback(
-    async (opts: { sort: Sort; coords: Coords | null; offset?: number }) => {
+    async (opts: { sort: Sort; coords: Coords | null; offset?: number; limit?: number }) => {
       const offset = opts.offset ?? 0;
       const sortBy = opts.sort === 'distance' && opts.coords ? 'distance' : 'price';
       const page = await api.searchPharmacies({
@@ -39,6 +47,7 @@ export default function MedicineResultsScreen() {
         lng: opts.coords?.lng,
         sort: sortBy,
         offset,
+        limit: opts.limit,
         record: false, // the first display already counted this search
       });
       setItems((prev) => (offset === 0 ? page.items : [...prev, ...page.items]));
@@ -48,7 +57,7 @@ export default function MedicineResultsScreen() {
   );
 
   const run = useCallback(
-    (next: { sort: Sort; coords: Coords | null }) => {
+    (next: { sort: Sort; coords: Coords | null; limit?: number }) => {
       setState('loading');
       load(next)
         .then(() => setState('ready'))
@@ -84,19 +93,27 @@ export default function MedicineResultsScreen() {
       const coords = await location.locate();
       if (!coords) {
         setSort('price');
-        run({ sort: 'price', coords: null });
+        run({ sort: 'price', coords: null, limit: modeLimit });
         return;
       }
-      run({ sort: next, coords });
+      run({ sort: next, coords, limit: modeLimit });
       return;
     }
-    run({ sort: next, coords: location.coords });
+    run({ sort: next, coords: location.coords, limit: modeLimit });
+  };
+
+  const chooseMode = (next: Mode) => {
+    setMode(next);
+    // The list pages through results; the map needs them all.
+    if (next === 'map' && state === 'ready' && items.length < total) {
+      run({ sort, coords: location.coords, limit: MAP_LIMIT });
+    }
   };
 
   const refresh = async () => {
     setRefreshing(true);
     try {
-      await load({ sort, coords: location.coords });
+      await load({ sort, coords: location.coords, limit: modeLimit });
       setState('ready');
     } catch (e) {
       setError(e);
@@ -124,7 +141,7 @@ export default function MedicineResultsScreen() {
 
   const header = (
     <View style={styles.header}>
-      {name ? <Text variant="title">{name}</Text> : null}
+      {name ? <Text variant={mode === 'map' ? 'heading' : 'title'}>{name}</Text> : null}
       <Segmented<Sort>
         value={sort}
         onChange={chooseSort}
@@ -145,7 +162,31 @@ export default function MedicineResultsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: t('results_title') }} />
+      <Stack.Screen
+        options={{
+          title: t('results_title'),
+          headerRight: () => (
+            <Pressable
+              onPress={() => chooseMode(mode === 'list' ? 'map' : 'list')}
+              accessibilityRole="button"
+              hitSlop={8}
+              style={({ pressed }) => [styles.modeButton, pressed && { opacity: 0.6 }]}>
+              <SymbolView
+                name={
+                  mode === 'list'
+                    ? { ios: 'map', android: 'map', web: 'map' }
+                    : { ios: 'list.bullet', android: 'list', web: 'list' }
+                }
+                tintColor={theme.primary}
+                size={20}
+              />
+              <Text variant="smallStrong" tone="primary">
+                {mode === 'list' ? t('view_map') : t('view_list')}
+              </Text>
+            </Pressable>
+          ),
+        }}
+      />
       {state === 'loading' || location.status === 'locating' ? (
         <View style={[styles.page, { backgroundColor: theme.background }]}>
           {header}
@@ -154,7 +195,20 @@ export default function MedicineResultsScreen() {
       ) : state === 'error' ? (
         <View style={[styles.page, { backgroundColor: theme.background }]}>
           {header}
-          <EmptyState text={errorMessage(error, t)} action={t('retry')} onAction={() => run({ sort, coords: location.coords })} />
+          <EmptyState
+            text={errorMessage(error, t)}
+            action={t('retry')}
+            onAction={() => run({ sort, coords: location.coords, limit: modeLimit })}
+          />
+        </View>
+      ) : mode === 'map' ? (
+        <View style={{ flex: 1, backgroundColor: theme.background }}>
+          <View style={{ paddingHorizontal: Spacing.lg }}>{header}</View>
+          {items.length === 0 ? (
+            <EmptyState text={t('results_none')} />
+          ) : (
+            <PharmacyMap items={items} userCoords={location.coords} onOpen={open} />
+          )}
         </View>
       ) : (
         <FlatList
@@ -211,5 +265,6 @@ const styles = StyleSheet.create({
   page: { flex: 1, paddingHorizontal: Spacing.lg },
   list: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl * 2, gap: Spacing.md },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
+  modeButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   cardBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md, marginTop: Spacing.xs },
 });

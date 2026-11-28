@@ -10,8 +10,10 @@ const MARK = require('@/assets/images/logo-mark.png');
 const MARK_DARK = require('@/assets/images/logo-mark-dark.png');
 const ASPECT = 588 / 616;
 
-export function BrandMark({ size = 32 }: { size?: number }) {
-  const dark = useColorScheme() === 'dark';
+/** `variant` forces a background: the hero and footer are always navy. */
+export function BrandMark({ size = 32, variant }: { size?: number; variant?: 'light' | 'dark' }) {
+  const scheme = useColorScheme();
+  const dark = variant ? variant === 'dark' : scheme === 'dark';
   return (
     <Image
       source={dark ? MARK_DARK : MARK}

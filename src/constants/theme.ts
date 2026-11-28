@@ -61,3 +61,11 @@ export function useTheme(): Palette {
 
 export const Spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const Radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
+
+/** The website's fonts (loaded in src/app/_layout.tsx): Syne for display
+ * titles, Poppins for the ApexRX_Smart name. Body text uses the system font. */
+export const Fonts = {
+  display: 'Syne_700Bold',
+  displayHeavy: 'Syne_800ExtraBold',
+  brand: 'Poppins_700Bold',
+} as const;
