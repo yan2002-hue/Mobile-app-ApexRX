@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { BrandHeader } from '@/components/brand';
 import { TabScreen } from '@/components/screen';
 import { Button, Card, Divider, Notice, Row, Segmented, Text } from '@/components/ui';
 import { Spacing, useTheme } from '@/constants/theme';
@@ -21,6 +22,7 @@ export default function AccountScreen() {
   return (
     <TabScreen>
       <ScrollView contentContainerStyle={styles.content}>
+        <BrandHeader />
         <Text variant="title">{t('account_title')}</Text>
 
         {status === 'signed_in' && user ? (

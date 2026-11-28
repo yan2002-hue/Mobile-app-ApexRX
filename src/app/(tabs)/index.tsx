@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { BrandHeader } from '@/components/brand';
 import { TabScreen } from '@/components/screen';
 import { Card, Loading, Notice, Text } from '@/components/ui';
 import { Radius, Spacing, useTheme } from '@/constants/theme';
@@ -59,6 +60,9 @@ export default function SearchScreen() {
   return (
     <TabScreen>
       <View style={styles.header}>
+        <View style={{ marginBottom: Spacing.sm }}>
+          <BrandHeader />
+        </View>
         <Text variant="title">{t('search_title')}</Text>
         <Text tone="textDim">{t('search_lede')}</Text>
         <View style={[styles.searchBox, { backgroundColor: theme.surface, borderColor: theme.line }]}>

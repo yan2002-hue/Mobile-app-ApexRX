@@ -57,6 +57,24 @@ src/
 └── lib/                      # API client, types, location, storage, helpers
 ```
 
+## Brand: icon, splash screen, logo
+
+Every image comes from the ApexRX mark, `assets/brand/logo-mark.svg` (the same file as the website's `frontend/assets/logos/logo-mark.svg`). To change the logo, replace that file and run:
+
+```bash
+npm run brand      # node scripts/generate-brand-assets.mjs
+```
+
+| File | Used for |
+|---|---|
+| `assets/images/icon.png` | App icon (Android legacy, web, store listing): the knot on a soft white gradient |
+| `assets/apexrx.icon/` | iOS 26 "Liquid Glass" icon (Icon Composer format, `ios.icon`) |
+| `assets/images/android-icon-*.png` | Android adaptive icon: foreground, background, and a monochrome layer for themed icons (Android 13+), where the ribbons keep their crossings |
+| `assets/images/splash-icon.png`, `splash-icon-dark.png` | Splash screen on white, and on the app's dark background (`#0b1424`) with the navy edges removed so they don't disappear |
+| `assets/images/logo-mark*.png` | The mark inside the app (Search and Account headers), light and dark, @1x/@2x/@3x |
+
+In Expo Go, the home-screen icon and the splash screen are Expo Go's own. They appear in a development or store build (`eas build`).
+
 ## Sessions
 
 The access token is kept in the phone's secure store (Keychain / Keystore). While the app is in use it calls `POST /auth/session/activity` at most once a minute, which renews the token. The server still ends a session after 30 minutes without activity and after 12 hours at most (backend `SESSION_*` settings). The app then shows the signed-out state with an explanation.
@@ -67,6 +85,5 @@ Staying signed in for weeks, as mobile apps usually do, would need a backend cha
 
 - A map view of the pharmacies (the list and Google Maps directions work).
 - Push notifications when a pharmacy confirms or declines a reservation.
-- App icon and splash screen with the ApexRX logo (the Expo placeholders are still in `assets/`).
 - Store builds (`eas build`) and the store listings.
 - Password reset in the app. It depends on email, which is switched off on the server for now.
