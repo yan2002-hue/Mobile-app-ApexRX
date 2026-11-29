@@ -6,6 +6,8 @@ export const Keys = {
   token: 'apexrx.access_token',
   deviceToken: 'apexrx.device_token',
   language: 'apexrx.language',
+  /** The Expo push token this phone registered with the server (to remove it on sign-out). */
+  pushToken: 'apexrx.push_token',
 } as const;
 
 export async function read(key: string): Promise<string | null> {

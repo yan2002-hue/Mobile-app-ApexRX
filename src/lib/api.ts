@@ -146,6 +146,11 @@ export const api = {
   logout: () => request<void>('POST', '/auth/logout'),
   renewSession: () => request<TokenResponse>('POST', '/auth/session/activity'),
   me: () => request<Me>('GET', '/auth/me'),
+
+  // Push notifications (src/lib/push.ts) ----------------------------------------
+  registerPushDevice: (body: { token: string; platform: 'ios' | 'android'; locale: 'en' | 'fr' | 'rw' }) =>
+    request<void>('PUT', '/push-devices', { body }),
+  removePushDevice: (token: string) => request<void>('POST', '/push-devices/remove', { body: { token } }),
   updateMe: (body: { name?: string; phone?: string }) => request<Me>('PATCH', '/auth/me', { body }),
 
   phoneStatus: () => request<PhoneStatus>('GET', '/auth/phone'),

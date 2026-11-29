@@ -1,7 +1,7 @@
 /** One reservation: its reference to show at the counter, what happens next,
  * the details, the history, and Cancel while it is still open. */
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -13,12 +13,13 @@ import type { StringKey } from '@/i18n/strings';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { medicineLabel, telUrl, unitName } from '@/lib/format';
+import { pushPermission, registerForPush, useOnPushReceived, type PushPermission } from '@/lib/push';
 import type { ReservationDetail } from '@/lib/types';
 
 export default function ReservationScreen() {
   const { reference, created } = useLocalSearchParams<{ reference: string; created?: string }>();
   const theme = useTheme();
-  const { t, formatDateTime, formatMoney } = useI18n();
+  const { t, formatDateTime, formatMoney, language } = useI18n();
   const { touch } = useAuth();
   const [detail, setDetail] = useState<ReservationDetail | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -41,6 +42,22 @@ export default function ReservationScreen() {
       load();
     }, [load, touch]),
   );
+
+  // The pharmacy's answer arrives while this reservation is on screen.
+  useOnPushReceived(load);
+
+  // Right after sending a request, offer notifications (only if never asked):
+  // the permission prompt makes sense once there is an answer to wait for.
+  const [push, setPush] = useState<PushPermission | null>(null);
+  const [enabling, setEnabling] = useState(false);
+  useEffect(() => {
+    if (created) pushPermission().then(setPush);
+  }, [created]);
+  const enablePush = async () => {
+    setEnabling(true);
+    setPush(await registerForPush({ ask: true, language, channelName: t('push_channel') }));
+    setEnabling(false);
+  };
 
   if (error && !detail) return <EmptyState text={errorMessage(error, t)} action={t('retry')} onAction={load} />;
   if (!detail) return <Loading />;
@@ -72,6 +89,12 @@ export default function ReservationScreen() {
   return (
     <ScrollScreen>
       {created ? <Notice text={t('reserve_success')} /> : null}
+      {created && push === 'undetermined' && detail.status === 'requested' ? (
+        <Card>
+          <Text variant="small">{t('push_offer')}</Text>
+          <Button label={t('push_enable')} variant="secondary" compact loading={enabling} onPress={enablePush} />
+        </Card>
+      ) : null}
 
       <View style={[styles.reference, { backgroundColor: theme.surface, borderColor: theme.line }]}>
         <Text variant="small" tone="textDim">

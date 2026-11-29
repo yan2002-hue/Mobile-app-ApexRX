@@ -2,21 +2,24 @@ import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import { Syne_700Bold } from '@expo-google-fonts/syne/700Bold';
 import { Syne_800ExtraBold } from '@expo-google-fonts/syne/800ExtraBold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { Colors } from '@/constants/theme';
 import { I18nProvider, useI18n } from '@/i18n';
+import { configurePush, useNotificationTaps, usePushRegistration } from '@/lib/push';
 
 SplashScreen.preventAutoHideAsync();
+configurePush();
 
 function Navigator() {
-  const { status } = useAuth();
-  const { t } = useI18n();
+  const { status, user } = useAuth();
+  const { t, language } = useI18n();
+  const router = useRouter();
   // A font that fails to load falls back to the system font: never block the app.
   const [fontsLoaded, fontError] = useFonts({ Syne_700Bold, Syne_800ExtraBold, Poppins_700Bold });
   const ready = status !== 'loading' && (fontsLoaded || !!fontError);
@@ -26,6 +29,16 @@ function Navigator() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+
+  // Reservation updates by push: keep this phone registered while a patient
+  // is signed in, and open the reservation of a tapped notification.
+  const patient = status === 'signed_in' && user?.account_type === 'patient' && !user.phone_verification_pending;
+  usePushRegistration(patient, language, t('push_channel'));
+  const openReservation = useCallback(
+    (reference: string) => router.push({ pathname: '/reservation/[reference]', params: { reference } }),
+    [router],
+  );
+  useNotificationTaps(ready, openReservation);
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {

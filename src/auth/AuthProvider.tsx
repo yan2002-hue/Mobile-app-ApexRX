@@ -12,6 +12,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 
 import { api, ApiError, configureApi } from '@/lib/api';
+import { unregisterForPush } from '@/lib/push';
 import { Keys, read, write } from '@/lib/storage';
 import type { Me } from '@/lib/types';
 
@@ -117,6 +118,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
+      // First, while the session still works: this phone stops receiving
+      // this account's reservation updates.
+      if (token.current) await unregisterForPush();
       if (token.current) await api.logout();
     } catch {
       // Signed out on this phone whatever the server says.

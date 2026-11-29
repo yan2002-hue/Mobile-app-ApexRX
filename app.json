@@ -46,6 +46,14 @@
         {
           "locationWhenInUsePermission": "ApexRX uses your location to show the pharmacies nearest to you."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#1a9458",
+          "defaultChannel": "reservations"
+        }
       ]
     ],
     "experiments": {

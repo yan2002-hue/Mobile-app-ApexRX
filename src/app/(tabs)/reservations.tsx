@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { medicineLabel, unitName } from '@/lib/format';
+import { useOnPushReceived } from '@/lib/push';
 import type { Reservation } from '@/lib/types';
 
 export default function ReservationsScreen() {
@@ -43,6 +44,13 @@ export default function ReservationsScreen() {
       touch();
       load();
     }, [canList, load, touch]),
+  );
+
+  // A pharmacy answered while the list is open.
+  useOnPushReceived(
+    useCallback(() => {
+      if (canList) load();
+    }, [canList, load]),
   );
 
   const refresh = async () => {

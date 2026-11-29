@@ -91,6 +91,36 @@ async function monochrome(size, scale, dy) {
 }
 await save(out('images', 'android-icon-monochrome.png'), await monochrome(1024, ADAPTIVE_SCALE, -0.008));
 
+// Android notification icon (status bar): one white shape on transparency,
+// tinted by the system; the same silhouette as the themed icon, larger.
+async function white(size, scale) {
+  const mask = await monochrome(size, scale, 0);
+  const alpha = await sharp(mask).extractChannel(3).raw().toBuffer();
+  return sharp({ create: { width: size, height: size, channels: 3, background: '#FFFFFF' } })
+    .joinChannel(alpha, { raw: { width: size, height: size, channels: 1 } })
+    .png()
+    .toBuffer();
+}
+// The mark's drawing has wide margins: trim them so the knot fills the icon.
+// (sharp's trim() ignores alpha here, so find the drawn box from the alpha channel.)
+const big = await white(1024, 0.9);
+const alphaRaw = await sharp(big).extractChannel(3).raw().toBuffer();
+let [x0, y0, x1, y1] = [1024, 1024, 0, 0];
+for (let i = 0; i < alphaRaw.length; i++) {
+  if (alphaRaw[i] < 16) continue;
+  const x = i % 1024, y = Math.floor(i / 1024);
+  [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+}
+const knot = await sharp(big).extract({ left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 }).toBuffer();
+await save(
+  out('images', 'notification-icon.png'),
+  await sharp(knot)
+    .resize(84, 84, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .extend({ top: 6, bottom: 6, left: 6, right: 6, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toBuffer(),
+);
+
 // Splash: the mark alone; the background colour comes from app.json. On the
 // dark splash the navy edges take the background colour, so the ribbons stay
 // separated without a navy line that would disappear.
